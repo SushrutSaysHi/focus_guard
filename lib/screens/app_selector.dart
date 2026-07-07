@@ -21,12 +21,38 @@ class _AppSelectorState extends State<AppSelector> {
   }
 
   Future<void> loadApps() async {
-    final installed = await AppService.getInstalledApps();
+    final installed =
+        await AppService.getInstalledApps();
+
+    final blocked =
+        await AppService.getBlockedApps();
+
+    for (final app in installed) {
+      app.selected =
+          blocked.contains(app.packageName);
+    }
 
     setState(() {
       apps = installed;
       loading = false;
     });
+  }
+
+  Future<void> saveSelection() async {
+    final selectedApps = apps
+        .where((app) => app.selected)
+        .map((app) => app.packageName)
+        .toList();
+
+    await AppService.saveBlockedApps(selectedApps);
+
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text("Blocked apps saved"),
+      ),
+    );
   }
 
   @override
@@ -58,29 +84,12 @@ class _AppSelectorState extends State<AppSelector> {
               },
             ),
 
-      floatingActionButton: FloatingActionButton.extended(
-  icon: const Icon(Icons.save),
-  label: const Text("Save"),
-  onPressed: () async {
-
-    final selectedApps = apps
-        .where((e) => e.selected)
-        .map((e) => e.packageName)
-        .toList();
-
-    await AppService.saveBlockedApps(selectedApps);
-await AppService.startBlocking();
-
-if (context.mounted) {
-  ScaffoldMessenger.of(context).showSnackBar(
-    const SnackBar(
-      content: Text("Blocked apps saved"),
-    ),
-  );
-}
-
-  },
-),
+      floatingActionButton:
+          FloatingActionButton.extended(
+        icon: const Icon(Icons.save),
+        label: const Text("Save"),
+        onPressed: saveSelection,
+      ),
     );
   }
 }
