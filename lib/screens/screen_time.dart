@@ -116,7 +116,7 @@ class ScreenTimePage extends StatelessWidget {
                           const SizedBox(height: 10),
 
                           Text(
-                            app.appUsage.length.toString(),
+                            app.usageApps.length.toString(),
                             style: const TextStyle(
                               fontSize: 28,
                               fontWeight: FontWeight.bold,
@@ -150,7 +150,7 @@ class ScreenTimePage extends StatelessWidget {
                           const SizedBox(height: 10),
 
                           Text(
-                            app.appsOverLimit.toString(),
+                            "0",
                             style: const TextStyle(
                               fontSize: 28,
                               fontWeight: FontWeight.bold,
@@ -297,7 +297,7 @@ const Text(
 
 const SizedBox(height: 15),
 
-...app.appUsage.map(
+...app.usageApps.map(
   (usage) => AppUsageCard(app: usage),
 ),
 

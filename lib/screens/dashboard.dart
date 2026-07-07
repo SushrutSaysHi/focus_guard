@@ -202,7 +202,7 @@ class DashboardPage extends StatelessWidget {
 
               Card(
   child: Column(
-    children: app.appUsage.take(10).map((usage) {
+    children: app.usageApps.take(10).map((usage) {
 
       return ListTile(
 

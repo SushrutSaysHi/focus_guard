@@ -2,9 +2,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../services/storage_service.dart';
 import '../services/blocking_service.dart';
-import '../models/app_usage.dart';
 import '../models/usage_app.dart';
 import '../services/app_service.dart';
+import '../models/usage_app.dart';
 
 class AppProvider extends ChangeNotifier {
     AppProvider() {
@@ -43,7 +43,7 @@ class AppProvider extends ChangeNotifier {
   // (Later replaced with Android UsageStats)
   // ==========================
 
-  List<UsageApp> appUsage = [];
+  List<UsageApp> usageApps = [];
 
   // ==========================
   // POMODORO FUNCTIONS
@@ -52,7 +52,7 @@ class AppProvider extends ChangeNotifier {
   Future<void> startPomodoro() async {
   if (isRunning) return;
 
-  await BlockingService.startBlocking();
+  await AppService.startBlocking();
 
   isRunning = true;
 
@@ -93,16 +93,17 @@ class AppProvider extends ChangeNotifier {
   notifyListeners();
 }
 
-  Future<void> completePomodoro() async {
+  void completePomodoro() {
+
   _timer?.cancel();
 
   isRunning = false;
 
-  await BlockingService.stopBlocking();
-
   completedPomodoros++;
 
   points += 25;
+
+  AppService.stopBlocking();
 
   StorageService.savePomodoros(completedPomodoros);
   StorageService.savePoints(points);
@@ -117,7 +118,7 @@ class AppProvider extends ChangeNotifier {
   // ==========================
 
   Future<void> loadUsage() async {
-  appUsage = await AppService.getUsageToday();
+  usageApps = await AppService.getUsageToday();
   notifyListeners();
 }
 
@@ -131,6 +132,11 @@ class AppProvider extends ChangeNotifier {
 
   await loadUsage();
 
+  notifyListeners();
+}
+
+  void setUsageApps(List<UsageApp> apps) {
+  usageApps = apps;
   notifyListeners();
 }
 
@@ -185,13 +191,13 @@ void addBonusMinutes(int minutes) {
     return "${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}";
   }
 
-  int get totalUsage {
-  return appUsage.fold(
-    0,
-    (sum, app) => sum + app.minutes,
-  );
-}
-
+  int get totalUsage =>
+    usageApps.fold(
+      0,
+      (sum, app) => sum + app.minutes,
+    );
+  int get appsOverLimit =>
+    usageApps.where((e) => e.isOverLimit).length;
   @override
   void dispose() {
     _timer?.cancel();

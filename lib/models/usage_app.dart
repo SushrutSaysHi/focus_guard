@@ -16,4 +16,6 @@ class UsageApp {
       minutes: map["minutes"],
     );
   }
+
+  bool get isOverLimit => minutes >= 60;
 }
