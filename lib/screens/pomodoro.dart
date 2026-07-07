@@ -49,23 +49,22 @@ class PomodoroPage extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               children: [
                 ElevatedButton.icon(
-                  
-                  onPressed: app.startPomodoro,
-                  icon: const Icon(Icons.play_arrow),
-                  label: const Text("Start"),
-                ),
+  onPressed: app.isRunning ? null : app.startPomodoro,
+  icon: const Icon(Icons.play_arrow),
+  label: const Text("Start"),
+),
 
                 ElevatedButton.icon(
-                  onPressed: app.pausePomodoro,
-                  icon: const Icon(Icons.pause),
-                  label: const Text("Pause"),
-                ),
+  onPressed: app.isRunning ? app.pausePomodoro : null,
+  icon: const Icon(Icons.pause),
+  label: const Text("Pause"),
+),
 
                 ElevatedButton.icon(
-                  onPressed: app.resetPomodoro,
-                  icon: const Icon(Icons.refresh),
-                  label: const Text("Reset"),
-                ),
+  onPressed: app.resetPomodoro,
+  icon: const Icon(Icons.refresh),
+  label: const Text("Reset"),
+),
               ],
             ),
 

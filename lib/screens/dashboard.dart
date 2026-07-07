@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'quiz_screen.dart';
+import 'app_selector.dart';
 import '../providers/app_provider.dart';
 import '../widgets/stat_card.dart';
 
@@ -17,6 +18,7 @@ class DashboardPage extends StatelessWidget {
         title: const Text("Focus Guard"),
         centerTitle: true,
       ),
+      
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(18),
@@ -29,7 +31,6 @@ class DashboardPage extends StatelessWidget {
                   fontWeight: FontWeight.bold,
                 ),
               ),
-
               const SizedBox(height: 5),
 
               Text(
@@ -174,6 +175,19 @@ class DashboardPage extends StatelessWidget {
                 ),
               ),
 
+              ElevatedButton.icon(
+  icon: const Icon(Icons.apps),
+  label: const Text("Choose Apps"),
+  onPressed: () {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const AppSelector(),
+      ),
+    );
+  },
+),
+
               const SizedBox(height: 30),
 
               const Text(
@@ -187,34 +201,27 @@ class DashboardPage extends StatelessWidget {
               const SizedBox(height: 12),
 
               Card(
-                child: Column(
-                  children: const [
-                    ListTile(
-                      leading: CircleAvatar(
-                        child: Icon(Icons.camera_alt),
-                      ),
-                      title: Text("Instagram"),
-                      trailing: Text("46 min"),
-                    ),
-                    Divider(height: 1),
-                    ListTile(
-                      leading: CircleAvatar(
-                        child: Icon(Icons.play_arrow),
-                      ),
-                      title: Text("YouTube"),
-                      trailing: Text("38 min"),
-                    ),
-                    Divider(height: 1),
-                    ListTile(
-                      leading: CircleAvatar(
-                        child: Icon(Icons.facebook),
-                      ),
-                      title: Text("Facebook"),
-                      trailing: Text("12 min"),
-                    ),
-                  ],
-                ),
-              ),
+  child: Column(
+    children: app.appUsage.take(10).map((usage) {
+
+      return ListTile(
+
+        leading: CircleAvatar(
+          child: Text(
+            usage.appName.substring(0, 1),
+          ),
+        ),
+
+        title: Text(usage.appName),
+
+        subtitle: Text(usage.packageName),
+
+        trailing: Text("${usage.minutes} min"),
+      );
+
+    }).toList(),
+  ),
+),
 
               const SizedBox(height: 30),
 

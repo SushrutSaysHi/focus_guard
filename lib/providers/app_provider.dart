@@ -1,7 +1,10 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../services/storage_service.dart';
+import '../services/blocking_service.dart';
 import '../models/app_usage.dart';
+import '../models/usage_app.dart';
+import '../services/app_service.dart';
 
 class AppProvider extends ChangeNotifier {
     AppProvider() {
@@ -40,90 +43,96 @@ class AppProvider extends ChangeNotifier {
   // (Later replaced with Android UsageStats)
   // ==========================
 
-  final List<AppUsage> appUsage = const [
-    AppUsage(
-      appName: "Instagram",
-      usedMinutes: 46,
-      limitMinutes: 30,
-      icon: "📷",
-    ),
-    AppUsage(
-      appName: "YouTube",
-      usedMinutes: 38,
-      limitMinutes: 45,
-      icon: "▶️",
-    ),
-    AppUsage(
-      appName: "Facebook",
-      usedMinutes: 12,
-      limitMinutes: 20,
-      icon: "📘",
-    ),
-    AppUsage(
-      appName: "WhatsApp",
-      usedMinutes: 22,
-      limitMinutes: 30,
-      icon: "💬",
-    ),
-  ];
+  List<UsageApp> appUsage = [];
 
   // ==========================
   // POMODORO FUNCTIONS
   // ==========================
 
-  void startPomodoro() {
-    if (isRunning) return;
+  Future<void> startPomodoro() async {
+  if (isRunning) return;
 
-    isRunning = true;
+  await BlockingService.startBlocking();
 
-    _timer = Timer.periodic(
-      const Duration(seconds: 1),
-      (timer) {
-        if (remainingSeconds > 0) {
-          remainingSeconds--;
-          notifyListeners();
-        } else {
-          completePomodoro();
-        }
-      },
-    );
+  isRunning = true;
 
-    notifyListeners();
-  }
+  _timer = Timer.periodic(
+    const Duration(seconds: 1),
+    (timer) {
+      if (remainingSeconds > 0) {
+        remainingSeconds--;
+        notifyListeners();
+      } else {
+        completePomodoro();
+      }
+    },
+  );
 
-  void pausePomodoro() {
-    _timer?.cancel();
-    isRunning = false;
-    notifyListeners();
-  }
+  notifyListeners();
+}
 
-  void resetPomodoro() {
-    _timer?.cancel();
-    isRunning = false;
-    remainingSeconds = pomodoroDuration;
-    notifyListeners();
-  }
+ Future<void> pausePomodoro() async {
+  _timer?.cancel();
 
-  void completePomodoro() {
-    _timer?.cancel();
+  isRunning = false;
 
-    isRunning = false;
+  await BlockingService.stopBlocking();
 
-    completedPomodoros++;
+  notifyListeners();
+}
 
-    points += 25;
+  Future<void> resetPomodoro() async {
+  _timer?.cancel();
 
-    StorageService.savePomodoros(completedPomodoros);
-    StorageService.savePoints(points);
+  isRunning = false;
 
-    remainingSeconds = pomodoroDuration;
+  remainingSeconds = pomodoroDuration;
 
-    notifyListeners();
-  }
+  await BlockingService.stopBlocking();
+
+  notifyListeners();
+}
+
+  Future<void> completePomodoro() async {
+  _timer?.cancel();
+
+  isRunning = false;
+
+  await BlockingService.stopBlocking();
+
+  completedPomodoros++;
+
+  points += 25;
+
+  StorageService.savePomodoros(completedPomodoros);
+  StorageService.savePoints(points);
+
+  remainingSeconds = pomodoroDuration;
+
+  notifyListeners();
+}
 
   // ==========================
   // SCREEN TIME
   // ==========================
+
+  Future<void> loadUsage() async {
+  appUsage = await AppService.getUsageToday();
+  notifyListeners();
+}
+
+  Future<void> loadData() async {
+
+  points = await StorageService.loadPoints();
+  streak = await StorageService.loadStreak();
+  dailyGoalMinutes = await StorageService.loadGoal();
+  completedPomodoros = await StorageService.loadPomodoros();
+  todayUsageMinutes = await StorageService.loadUsage();
+
+  await loadUsage();
+
+  notifyListeners();
+}
 
   void updateUsage(int minutes) {
   todayUsageMinutes = minutes;
@@ -177,28 +186,15 @@ void addBonusMinutes(int minutes) {
   }
 
   int get totalUsage {
-    return appUsage.fold(
-      0,
-      (sum, app) => sum + app.usedMinutes,
-    );
-  }
-
-  int get appsOverLimit {
-    return appUsage.where((app) => app.isOverLimit).length;
-  }
+  return appUsage.fold(
+    0,
+    (sum, app) => sum + app.minutes,
+  );
+}
 
   @override
   void dispose() {
     _timer?.cancel();
     super.dispose();
   }
-  Future<void> loadData() async {
-  points = await StorageService.loadPoints();
-  streak = await StorageService.loadStreak();
-  dailyGoalMinutes = await StorageService.loadGoal();
-  completedPomodoros = await StorageService.loadPomodoros();
-  todayUsageMinutes = await StorageService.loadUsage();
-
-  notifyListeners();
-}
 }

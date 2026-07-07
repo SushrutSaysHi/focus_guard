@@ -7,6 +7,7 @@ import 'screens/settings.dart';
 import 'theme/app_theme.dart';
 import 'package:provider/provider.dart';
 import 'providers/app_provider.dart';
+import 'providers/timer_provider.dart';
 
 void main() {
   runApp(const SocialFocusApp());
@@ -16,16 +17,24 @@ class SocialFocusApp extends StatelessWidget {
   const SocialFocusApp({super.key});
 
   @override
-Widget build(BuildContext context) {
-  return ChangeNotifierProvider(
-    create: (_) => AppProvider(),
-    child: MaterialApp(
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.lightTheme,
-      home: const HomePage(),
-    ),
-  );
-}
+  Widget build(BuildContext context) {
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider(
+          create: (_) => AppProvider(),
+        ),
+
+        ChangeNotifierProvider(
+          create: (_) => TimerProvider(),
+        ),
+      ],
+      child: MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.lightTheme,
+        home: const HomePage(),
+      ),
+    );
+  }
 }
 
 class HomePage extends StatefulWidget {
