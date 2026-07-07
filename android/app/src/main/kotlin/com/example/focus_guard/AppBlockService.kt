@@ -22,7 +22,7 @@ class AppBlockService : AccessibilityService() {
 
             if(packageName != null && blockedApps.contains(packageName)){
 
-                val intent = Intent(this, MainActivity::class.java)
+                val intent = Intent(this, BlockScreenActivity::class.java)
 
                 intent.addFlags(
                     Intent.FLAG_ACTIVITY_NEW_TASK
