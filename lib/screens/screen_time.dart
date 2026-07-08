@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:fl_chart/fl_chart.dart';
+
 import '../providers/app_provider.dart';
 import '../widgets/app_usage_card.dart';
 
@@ -20,26 +21,29 @@ class ScreenTimePage extends StatelessWidget {
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh),
-            onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text("Refreshing usage data..."),
-                ),
-              );
+            onPressed: () async {
+              await app.loadUsage();
+
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text("Usage updated"),
+                  ),
+                );
+              }
             },
           ),
         ],
       ),
       body: RefreshIndicator(
         onRefresh: () async {
-          await Future.delayed(const Duration(seconds: 1));
+          await app.loadUsage();
         },
         child: ListView(
           padding: const EdgeInsets.all(20),
           children: [
-
             //---------------------------------------------------
-            // TODAY'S USAGE CARD
+            // TODAY'S SCREEN TIME
             //---------------------------------------------------
 
             Card(
@@ -51,7 +55,6 @@ class ScreenTimePage extends StatelessWidget {
                 padding: const EdgeInsets.all(22),
                 child: Column(
                   children: [
-
                     const Text(
                       "Today's Screen Time",
                       style: TextStyle(
@@ -59,9 +62,7 @@ class ScreenTimePage extends StatelessWidget {
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-
                     const SizedBox(height: 15),
-
                     Text(
                       "${app.totalUsage} min",
                       style: const TextStyle(
@@ -70,9 +71,7 @@ class ScreenTimePage extends StatelessWidget {
                         color: Colors.indigo,
                       ),
                     ),
-
                     const SizedBox(height: 20),
-
                     ClipRRect(
                       borderRadius: BorderRadius.circular(10),
                       child: LinearProgressIndicator(
@@ -80,9 +79,7 @@ class ScreenTimePage extends StatelessWidget {
                         minHeight: 12,
                       ),
                     ),
-
                     const SizedBox(height: 12),
-
                     Text(
                       "${(app.progress * 100).toStringAsFixed(0)}% of Daily Goal",
                     ),
@@ -99,22 +96,18 @@ class ScreenTimePage extends StatelessWidget {
 
             Row(
               children: [
-
                 Expanded(
                   child: Card(
                     child: Padding(
                       padding: const EdgeInsets.all(18),
                       child: Column(
                         children: [
-
                           const Icon(
                             Icons.apps,
                             color: Colors.indigo,
                             size: 35,
                           ),
-
                           const SizedBox(height: 10),
-
                           Text(
                             app.usageApps.length.toString(),
                             style: const TextStyle(
@@ -122,50 +115,40 @@ class ScreenTimePage extends StatelessWidget {
                               fontWeight: FontWeight.bold,
                             ),
                           ),
-
                           const SizedBox(height: 5),
-
                           const Text("Tracked Apps"),
                         ],
                       ),
                     ),
                   ),
                 ),
-
                 const SizedBox(width: 15),
-
                 Expanded(
                   child: Card(
                     child: Padding(
                       padding: const EdgeInsets.all(18),
                       child: Column(
                         children: [
-
                           const Icon(
                             Icons.warning,
                             color: Colors.red,
                             size: 35,
                           ),
-
                           const SizedBox(height: 10),
-
                           Text(
-                            "0",
+                            app.appsOverLimit.toString(),
                             style: const TextStyle(
                               fontSize: 28,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
-
                           const SizedBox(height: 5),
-
                           const Text("Over Limit"),
                         ],
                       ),
                     ),
                   ),
                 ),
-
               ],
             ),
 
@@ -181,7 +164,6 @@ class ScreenTimePage extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-
                     const Text(
                       "Daily Goal",
                       style: TextStyle(
@@ -189,25 +171,17 @@ class ScreenTimePage extends StatelessWidget {
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-
                     const SizedBox(height: 12),
-
                     Text(
                       "${app.dailyGoalMinutes} minutes",
-                      style: const TextStyle(
-                        fontSize: 18,
-                      ),
+                      style: const TextStyle(fontSize: 18),
                     ),
-
                     const SizedBox(height: 15),
-
                     LinearProgressIndicator(
                       value: app.progress.clamp(0.0, 1.0),
                       minHeight: 10,
                     ),
-
                     const SizedBox(height: 10),
-
                     Text(
                       "${app.totalUsage} / ${app.dailyGoalMinutes} minutes used",
                     ),
@@ -218,21 +192,105 @@ class ScreenTimePage extends StatelessWidget {
 
             const SizedBox(height: 25),
 
+            //---------------------------------------------------
+            // WEEKLY CHART
+            //---------------------------------------------------
+
             const Text(
-  "Weekly Usage",
-  style: TextStyle(
-    fontSize: 24,
-    fontWeight: FontWeight.bold,
-  ),
-),
+              "Weekly Usage",
+              style: TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
 
-const SizedBox(height: 15),
+            const SizedBox(height: 15),
 
-Card(
-  elevation: 2,
-  child: Padding(
-    padding: const EdgeInsets.all(16),
-    child: SizedBox(
+            const Card(
+              child: Padding(
+                padding: EdgeInsets.all(16),
+                child: WeeklyUsageChart(),
+              ),
+            ),
+
+            const SizedBox(height: 30),
+
+            //---------------------------------------------------
+            // MOST USED APPS
+            //---------------------------------------------------
+
+            const Text(
+              "Most Used Apps",
+              style: TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+
+            const SizedBox(height: 15),
+
+            if (app.usageApps.isEmpty)
+              const Card(
+                child: Padding(
+                  padding: EdgeInsets.all(20),
+                  child: Center(
+                    child: Text(
+                      "No usage data available.\nOpen some apps and refresh.",
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ),
+              )
+            else
+              ...app.usageApps.map(
+                (usage) => AppUsageCard(app: usage),
+              ),
+
+            const SizedBox(height: 20),
+
+            //---------------------------------------------------
+            // TIP
+            //---------------------------------------------------
+
+            Card(
+              color: Colors.indigo.shade50,
+              child: Padding(
+                padding: const EdgeInsets.all(18),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(
+                      Icons.lightbulb,
+                      color: Colors.indigo,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        app.appsOverLimit == 0
+                            ? "Great job! None of your tracked apps have exceeded today's limit."
+                            : "${app.appsOverLimit} app(s) have exceeded today's limit. Consider starting a focus session.",
+                        style: const TextStyle(fontSize: 15),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 30),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class WeeklyUsageChart extends StatelessWidget {
+  const WeeklyUsageChart({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
       height: 220,
       child: BarChart(
         BarChartData(
@@ -247,15 +305,7 @@ Card(
               sideTitles: SideTitles(
                 showTitles: true,
                 getTitlesWidget: (value, meta) {
-                  const days = [
-                    'M',
-                    'T',
-                    'W',
-                    'T',
-                    'F',
-                    'S',
-                    'S'
-                  ];
+                  const days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
                   return Padding(
                     padding: const EdgeInsets.only(top: 8),
@@ -281,58 +331,10 @@ Card(
           ],
         ),
       ),
-    ),
-  ),
-),
-
-const SizedBox(height: 30),
-
-const Text(
-  "Most Used Apps",
-  style: TextStyle(
-    fontSize: 24,
-    fontWeight: FontWeight.bold,
-  ),
-),
-
-const SizedBox(height: 15),
-
-...app.usageApps.map(
-  (usage) => AppUsageCard(app: usage),
-),
-
-const SizedBox(height: 20),
-
-Card(
-  color: Colors.indigo.shade50,
-  child: const Padding(
-    padding: EdgeInsets.all(18),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(
-          Icons.lightbulb,
-          color: Colors.indigo,
-        ),
-        SizedBox(width: 12),
-        Expanded(
-          child: Text(
-            "Instagram has exceeded today's limit. Consider completing a 25-minute focus session before unlocking more social media time.",
-            style: TextStyle(fontSize: 15),
-          ),
-        ),
-      ],
-    ),
-  ),
-),
-
-const SizedBox(height: 30),
-          ],
-        ),
-      ),
     );
   }
 }
+
 BarChartGroupData _bar(int x, double y) {
   return BarChartGroupData(
     x: x,
@@ -344,69 +346,4 @@ BarChartGroupData _bar(int x, double y) {
       ),
     ],
   );
-}
-class WeeklyUsageChart extends StatelessWidget {
-  const WeeklyUsageChart({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 220,
-      child: BarChart(
-        BarChartData(
-          alignment: BarChartAlignment.spaceAround,
-          borderData: FlBorderData(show: false),
-          gridData: const FlGridData(show: false),
-          titlesData: FlTitlesData(
-            rightTitles: const AxisTitles(),
-            topTitles: const AxisTitles(),
-            leftTitles: const AxisTitles(),
-            bottomTitles: AxisTitles(
-              sideTitles: SideTitles(
-                showTitles: true,
-                getTitlesWidget: (value, meta) {
-                  const days = [
-                    'M',
-                    'T',
-                    'W',
-                    'T',
-                    'F',
-                    'S',
-                    'S'
-                  ];
-
-                  return Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: Text(days[value.toInt()]),
-                  );
-                },
-              ),
-            ),
-          ),
-          barGroups: [
-            _bar(0, 60),
-            _bar(1, 85),
-            _bar(2, 40),
-            _bar(3, 95),
-            _bar(4, 70),
-            _bar(5, 120),
-            _bar(6, 90),
-          ],
-        ),
-      ),
-    );
-  }
-
-  static BarChartGroupData _bar(int x, double y) {
-    return BarChartGroupData(
-      x: x,
-      barRods: [
-        BarChartRodData(
-          toY: y,
-          width: 18,
-          borderRadius: BorderRadius.circular(8),
-        )
-      ],
-    );
-  }
 }

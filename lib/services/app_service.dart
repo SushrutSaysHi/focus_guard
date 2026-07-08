@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import '../models/usage_app.dart';
 import '../models/installed_app.dart';
+import '../models/usage_app.dart';
 
 
 class AppService {
@@ -16,6 +17,14 @@ class AppService {
         .toList();
   }
 
+  static Future<List<UsageApp>> getAppUsage() async {
+  final result = await _channel.invokeMethod("getAppUsage");
+
+  return (result as List)
+      .map((e) => UsageApp.fromMap(e))
+      .toList();
+}
+
   static Future<List<UsageApp>> getUsageToday() async {
 
   final result =
@@ -24,6 +33,16 @@ class AppService {
   return (result as List)
       .map((e) => UsageApp.fromMap(e))
       .toList();
+}
+
+  static Future<void> saveExceededApps(
+    List<String> packages,
+) async {
+
+  await _channel.invokeMethod(
+    "saveExceededApps",
+    packages,
+  );
 }
 
   static Future<void> saveBlockedApps(

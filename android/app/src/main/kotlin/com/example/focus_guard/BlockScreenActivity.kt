@@ -13,7 +13,7 @@ class BlockScreenActivity : Activity() {
         val text = TextView(this)
 
         text.text =
-            "🚫 Instagram Blocked\n\nComplete your focus session first."
+            "🚫 This App Blocked\n\nComplete your focus session first or wait till the time limit is reset!"
 
         text.textSize = 24f
         text.setTextColor(Color.WHITE)

@@ -13,10 +13,11 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
 
     private val CHANNEL = "focus_guard/usage"
+    private lateinit var usageHelper: UsageStatsHelper
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-
+        usageHelper = UsageStatsHelper(this)
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             CHANNEL
@@ -59,6 +60,30 @@ class MainActivity : FlutterActivity() {
                 // TODAY'S SCREEN TIME
                 // ============================
 
+                "getAppUsage" -> {
+
+    result.success(
+        usageHelper.getAppUsage()
+    )
+}
+
+                "saveExceededApps" -> {
+
+    val packages = call.arguments as List<*>
+
+    getSharedPreferences(
+        "focus_guard",
+        MODE_PRIVATE
+    )
+        .edit()
+        .putStringSet(
+            "exceeded_apps",
+            packages.filterIsInstance<String>().toSet()
+        )
+        .commit()
+
+    result.success(true)
+}
                 "getUsageToday" -> {
 
                     val usageStatsManager =

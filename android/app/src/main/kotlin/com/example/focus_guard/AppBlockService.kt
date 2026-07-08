@@ -2,6 +2,7 @@ package com.example.focus_guard
 
 import android.accessibilityservice.AccessibilityService
 import android.content.Intent
+import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 
 class AppBlockService : AccessibilityService() {
@@ -17,24 +18,35 @@ class AppBlockService : AccessibilityService() {
         val prefs = getSharedPreferences("focus_guard", MODE_PRIVATE)
 
         val blockedApps =
-    prefs.getStringSet("blocked_apps", emptySet()) ?: emptySet()
+            prefs.getStringSet("blocked_apps", emptySet()) ?: emptySet()
 
-val enabled =
-    prefs.getBoolean("blocking_enabled", false)
+        val exceededApps =
+            prefs.getStringSet("exceeded_apps", emptySet()) ?: emptySet()
 
-android.util.Log.d("FocusGuard", "Enabled = $enabled")
-android.util.Log.d("FocusGuard", "Blocked = $blockedApps")
-android.util.Log.d("FocusGuard", "Current = $currentPackage")
+        val enabled =
+            prefs.getBoolean("blocking_enabled", false)
 
-if (enabled && blockedApps.contains(currentPackage)) {
+        val shouldBlockPomodoro =
+            enabled && blockedApps.contains(currentPackage)
 
-    val intent = Intent(this, BlockScreenActivity::class.java)
-    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val shouldBlockLimit =
+            exceededApps.contains(currentPackage)
 
-    startActivity(intent)
-}
+        Log.d("FocusGuard", "Current = $currentPackage")
+        Log.d("FocusGuard", "Pomodoro Enabled = $enabled")
+        Log.d("FocusGuard", "Blocked Apps = $blockedApps")
+        Log.d("FocusGuard", "Exceeded Apps = $exceededApps")
+        Log.d("FocusGuard", "Pomodoro Block = $shouldBlockPomodoro")
+        Log.d("FocusGuard", "Limit Block = $shouldBlockLimit")
+
+        if (shouldBlockPomodoro || shouldBlockLimit) {
+
+            val intent = Intent(this, BlockScreenActivity::class.java)
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+            startActivity(intent)
+        }
     }
 
-    override fun onInterrupt() {
-    }
+    override fun onInterrupt() {}
 }

@@ -1,8 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-
-import '../services/blocking_service.dart';
+import '../services/app_service.dart';
 
 class TimerProvider extends ChangeNotifier {
   Timer? _timer;
@@ -16,7 +15,7 @@ class TimerProvider extends ChangeNotifier {
   void start() async {
     if (running) return;
 
-    await BlockingService.startBlocking();
+    await AppService.startBlocking();
 
     running = true;
     paused = false;
@@ -32,7 +31,7 @@ class TimerProvider extends ChangeNotifier {
 
           running = false;
 
-          await BlockingService.stopBlocking();
+          await AppService.stopBlocking();
 
           notifyListeners();
         }
@@ -65,7 +64,7 @@ class TimerProvider extends ChangeNotifier {
 
     paused = false;
 
-    await BlockingService.stopBlocking();
+    await AppService.stopBlocking();
 
     notifyListeners();
   }

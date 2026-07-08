@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'quiz_screen.dart';
+import 'app_limit_page.dart';
 import 'app_selector.dart';
 import '../providers/app_provider.dart';
 import '../widgets/stat_card.dart';
@@ -183,6 +184,19 @@ class DashboardPage extends StatelessWidget {
       context,
       MaterialPageRoute(
         builder: (_) => const AppSelector(),
+      ),
+    );
+  },
+),
+
+              ElevatedButton.icon(
+  icon: const Icon(Icons.timer_outlined),
+  label: const Text("Daily App Limits"),
+  onPressed: () {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const AppLimitPage(),
       ),
     );
   },

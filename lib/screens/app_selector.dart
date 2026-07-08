@@ -32,6 +32,12 @@ class _AppSelectorState extends State<AppSelector> {
           blocked.contains(app.packageName);
     }
 
+    final usage = await AppService.getAppUsage();
+
+    for (final app in usage) {
+      print("${app.appName} - ${app.minutes} min");
+    }
+
     setState(() {
       apps = installed;
       loading = false;

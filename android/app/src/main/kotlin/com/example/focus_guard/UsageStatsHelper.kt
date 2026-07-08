@@ -2,22 +2,22 @@ package com.example.focus_guard
 
 import android.app.usage.UsageStatsManager
 import android.content.Context
-import java.util.*
+import android.content.pm.PackageManager
+import java.util.concurrent.TimeUnit
 
 class UsageStatsHelper(private val context: Context) {
 
-    fun getTodayUsage(): Long {
+    fun getAppUsage(): List<Map<String, Any>> {
 
         val usageStatsManager =
-            context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
+            context.getSystemService(Context.USAGE_STATS_SERVICE)
+                    as UsageStatsManager
+
+        val packageManager = context.packageManager
 
         val end = System.currentTimeMillis()
 
-        val start = Calendar.getInstance().apply {
-            set(Calendar.HOUR_OF_DAY,0)
-            set(Calendar.MINUTE,0)
-            set(Calendar.SECOND,0)
-        }.timeInMillis
+        val start = end - TimeUnit.DAYS.toMillis(1)
 
         val stats = usageStatsManager.queryUsageStats(
             UsageStatsManager.INTERVAL_DAILY,
@@ -25,12 +25,41 @@ class UsageStatsHelper(private val context: Context) {
             end
         )
 
-        var total = 0L
+        val apps = mutableListOf<Map<String, Any>>()
 
-        for (app in stats) {
-            total += app.totalTimeInForeground
+        for (stat in stats) {
+
+            if (stat.totalTimeInForeground <= 0)
+                continue
+
+            try {
+
+                val appInfo =
+                    packageManager.getApplicationInfo(
+                        stat.packageName,
+                        0
+                    )
+
+                if (packageManager.getLaunchIntentForPackage(stat.packageName) == null)
+                    continue
+
+                val minutes =
+                    (stat.totalTimeInForeground / 1000 / 60).toInt()
+
+                apps.add(
+                    mapOf(
+                        "package" to stat.packageName,
+                        "name" to packageManager.getApplicationLabel(appInfo).toString(),
+                        "minutes" to minutes
+                    )
+                )
+
+            } catch (_: Exception) {
+            }
         }
 
-        return total / 60000
+        return apps.sortedByDescending {
+            it["minutes"] as Int
+        }
     }
 }
